@@ -208,7 +208,7 @@ class ApplicationMusicStats(ctk.CTk):
         self.pages["profils"] = PageProfils(self.contenu, self.collection, self.analyseur, self.graphiques)
         self.pages["previsions"] = PagePrevision(self.contenu, self.collection)
 
-        self.pages["generateur"] = PageGeneration(self.contenu)         ###a finaliser plus tard
+        self.pages["generateur"] = PageGeneration(self.contenu, self.collection)         ###a finaliser plus tard
 
         #Place les pages dans la meme case puis les cache.
         for page in self.pages.values():

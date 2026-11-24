@@ -1,10 +1,16 @@
 import customtkinter as ctk
 import tkinter as tk
+import pandas as pd
+import random
+from Playlist import Playlist
+from Collection import CollectionMusicale
 class PageGeneration(ctk.CTkFrame):
-    def __init__(self, master = None):
+    def __init__(self, master, collection):
         super().__init__(master)
         self.master = master
-        self.bouton_var = tk.StringVar(value="Aucun")
+        self.collection = collection
+        self.playlist = Playlist(collection)
+        self.optienmenu_var = ctk.StringVar(value="Matin")
         self.create_widgets()
 
     def create_widgets(self):
@@ -14,23 +20,93 @@ class PageGeneration(ctk.CTkFrame):
         self.grid_columnconfigure(1,weight=1)
         self.titre.grid(row = 0, column=0, padx=20, pady=(20,10), sticky="nsew")
         #Inititalisation et placement de Entry nb chansons
-        self.entry_nb_chansons = ctk.CTkEntry(self, placeholder_text="Entrez le nombre de chansons de la playlist")
+        self.entry_nb_chansons = ctk.CTkEntry(self, placeholder_text="Entrez le nombre de chansons de la playlist", width=300)
         self.entry_nb_chansons.grid(row=1,column=0,padx=20,pady=10, sticky = "nsw")
 
-        #Initialisation des 3 Radio Buttons
-        self.date_rb= ctk.CTkRadioButton(self,text="Filtrer selon une date", variable = self.bouton_var, value="Date")
-        self.artiste_rb = ctk.CTkRadioButton(self,text="Filtrer selon un artiste", variable =self.bouton_var, value="Artiste")
-        self.moment_rb = ctk.CTkRadioButton(self,text= "Filtrer selon le moment de la journée", variable=self.bouton_var,value="Moment")
-        #Placement
-        self.date_rb.grid(row=2,column=0,padx=20,pady=10,sticky="nsw")
-        self.artiste_rb.grid(row=3,column=0,padx=20,pady=10,sticky="nsw")
-        self.moment_rb.grid(row=4,column=0,padx=20,pady=10,sticky="nsw")
+        #Les 3 checkboxs filtrer... 
+        #Variables
+        self.check_var_date = ctk.IntVar(value=0)
+        self.check_var_artiste = ctk.IntVar(value=0)
+        self.check_var_moment = ctk.IntVar(value=0)
+        #Checkbox
+        self.checkbox_date = ctk.CTkCheckBox(self,text="Filtrer selon une date",variable=self.check_var_date)
+        self.checkbox_artiste = ctk.CTkCheckBox(self,text="Filtrer selon un artiste",variable=self.check_var_artiste)
+        self.checkbox_moment = ctk.CTkCheckBox(self, text = "Filtrer selon le moment de la journée",variable=self.check_var_moment)
+        #Affichage
+        self.checkbox_date.grid(row=2, column=0,padx=20,pady=10,sticky="nsw")
+        self.checkbox_artiste.grid(row=3, column=0,padx=20,pady=10, sticky="nsw")
+        self.checkbox_moment.grid(row=4, column=0,padx=20,pady=10,sticky = "nsw")
+
 
         #Initialisation entry date et artiste
-        self.entry_date = ctk.CTkEntry(self, placeholder_text="Entrez la date")
-        self.entry_artiste = ctk.CTkEntry(self, placeholder_text="Entrez le nombre de l'artiste")
+        self.entry_date = ctk.CTkEntry(self, placeholder_text="Date (AAAA-MM-JJ)")
+        self.entry_artiste = ctk.CTkEntry(self, placeholder_text="Entrez le nombre de l'artiste", width=180)
         #Placement
         self.entry_date.grid(row = 2,column=1,pady=10,sticky="nsw")
         self.entry_artiste.grid(row = 3,column=1,pady=10,sticky="nsw")
+        #Initialisation et affichage menu moment de la journee
+        self.optionmenu = ctk.CTkOptionMenu(self, values=["Matin", "Midi", "Soir"], variable=self.optienmenu_var)
+        self.optionmenu.grid(row=4, column=1,padx=20,pady=10,sticky="nsw")
+        #Bouton afficher playlist
+        self.bouton = ctk.CTkButton(self,text="Afficher la playlist", command=self.generation_playlist)
+        self.bouton.grid(row=5,column=0,padx=20,pady=10,sticky = "ns") 
+
+        self.message_label = ctk.CTkLabel(self,text="")
+        self.message_label.grid(row=1,column=3, columnspan = 2, padx=20, pady=10, sticky="ns")
+
+    
+    def generation_playlist(self):        
+        try:
+            nombre_chansons = int(self.entry_nb_chansons.get())
+        except ValueError:
+            self.message_label.configure(text = "Veuillez entrer un nombre de chansons ")
+            return
+        if nombre_chansons > 200 or nombre_chansons <=0:
+            self.message_label.configure(text="Le nombre de chansons va de 1 à 200")
+            return 
+        
+
+
+        ecoutes = self.collection.ecoutes
+
+        if self.check_var_date.get() == 1:
+            text_date = self.entry_date.get()
+            if text_date == "":
+                self.message_label.configure(text="Vous devez entrer une date")
+                return
+            
+            try:
+                date = pd.to_datetime(text_date, format="%Y-%m-%d")
+            except ValueError:
+                self.message_label.configure(text="Veuillez entrer la date au format AAAA-MM-JJ.")
+                return
+            ecoutes = self.playlist.filtrer_date(ecoutes, date)
+
+
+        if self.check_var_artiste.get() == 1:
+            text_artiste = self.entry_artiste.get()
+            if text_artiste =="":
+                self.message_label.configure(text="Entrez le nom d'un artiste")
+                return
+            
+            ecoutes = self.playlist.filtrer_artiste(ecoutes, text_artiste)
+        if self.check_var_moment.get() == 1:
+            moment = self.optionmenu.get()
+            ecoutes = self.playlist.filtrer_moment(ecoutes, moment)
+        
+        if len(ecoutes) == 0:
+            self.message_label.configure(text="Aucune chanson ne correspond aux filtres que vous avez choisis")
+            return
+        
+        self.message_label.configure(text="")
+        chansons = [ecoute.chanson for ecoute in ecoutes]
+        random.shuffle(chansons)
+        chansons = self.playlist.enlever_doublons(chansons, nombre_chansons)
+        dataframe = self.playlist.creer_dataframe(chansons)
+        
+       
+        print(dataframe)
+        #return
+
 
 

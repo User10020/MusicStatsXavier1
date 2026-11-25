@@ -1,5 +1,6 @@
 import customtkinter as ctk
 import tkinter as tk
+from tkinter import ttk
 import pandas as pd
 import random
 from Playlist import Playlist
@@ -11,6 +12,7 @@ class PageGeneration(ctk.CTkFrame):
         self.collection = collection
         self.playlist = Playlist(collection)
         self.optienmenu_var = ctk.StringVar(value="Matin")
+        self.dataframe = None# n'existe que lorsque generation playlist est appelée
         self.create_widgets()
 
     def create_widgets(self):
@@ -40,7 +42,7 @@ class PageGeneration(ctk.CTkFrame):
 
         #Initialisation entry date et artiste
         self.entry_date = ctk.CTkEntry(self, placeholder_text="Date (AAAA-MM-JJ)")
-        self.entry_artiste = ctk.CTkEntry(self, placeholder_text="Entrez le nombre de l'artiste", width=180)
+        self.entry_artiste = ctk.CTkEntry(self, placeholder_text="Entrez le nom de l'artiste", width=180)
         #Placement
         self.entry_date.grid(row = 2,column=1,pady=10,sticky="nsw")
         self.entry_artiste.grid(row = 3,column=1,pady=10,sticky="nsw")
@@ -54,7 +56,23 @@ class PageGeneration(ctk.CTkFrame):
         self.message_label = ctk.CTkLabel(self,text="")
         self.message_label.grid(row=1,column=3, columnspan = 2, padx=20, pady=10, sticky="ns")
 
-    
+        self.tableau = ttk.Treeview(self, columns=("Chansons","Artistes"),show="headings") #show="headings" pour enlever la colonne vide
+        self.tableau.heading("Chansons", text="Chansons")
+        self.tableau.heading("Artistes", text="Artistes")
+        self.tableau.grid(row=6,column=0,padx=20,pady=10)
+
+        self.bouton2 = ctk.CTkButton(self, text="Afficher la playlist complète", command=self.afficher_playlist_complete)
+        self.bouton2.grid(row=7,column=0,padx=20,pady=10,sticky="ns")
+
+    def remplir_tableau(self, dataframe):
+        #Enlever les anciennes lignes du tableau
+        for ligne in self.tableau.get_children():# get children donne toutes les lignes du tableau 
+            self.tableau.delete(ligne)
+        #Inserer les nouvelles lignes
+        for i in range(len(dataframe)):
+            self.tableau.insert("",tk.END, values=(dataframe["Chansons"][i], dataframe["Artistes"][i]))#tuple valeurs(chanson de ligne x, artiste de ligne x)
+            
+
     def generation_playlist(self):        
         try:
             nombre_chansons = int(self.entry_nb_chansons.get())
@@ -102,11 +120,12 @@ class PageGeneration(ctk.CTkFrame):
         chansons = [ecoute.chanson for ecoute in ecoutes]
         random.shuffle(chansons)
         chansons = self.playlist.enlever_doublons(chansons, nombre_chansons)
-        dataframe = self.playlist.creer_dataframe(chansons)
-        
-       
-        print(dataframe)
-        #return
+        self.dataframe = self.playlist.creer_dataframe(chansons)
 
+        self.remplir_tableau(self.dataframe.head(20))
 
-
+    def afficher_playlist_complete(self):
+        if self.dataframe is None:
+            self.message_label.configure(text="Vous devez d'abord afficher la playlist")
+            return
+        self.remplir_tableau(self.dataframe)

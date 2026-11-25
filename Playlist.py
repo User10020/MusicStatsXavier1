@@ -23,7 +23,7 @@ class Playlist:
         artistes = [chanson.artiste for chanson in chansons]
         dataframe = pd.DataFrame({
             'Chansons' : [chanson.titre for chanson in chansons],
-            'Artiste' : [artiste.nom for artiste in artistes]
+            'Artistes' : [artiste.nom for artiste in artistes]
         })
         return dataframe
 

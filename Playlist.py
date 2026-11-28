@@ -35,4 +35,25 @@ class Playlist:
             if len(pas_doublons) == nombre_chansons:
                 break
         return pas_doublons
-    
+
+    def compter_ecoutes(self, chansons):
+            compte = {}
+            for chanson in chansons:
+                compte[chanson.titre] = 0
+            for ecoute in self.collection.ecoutes:
+                if ecoute.chanson.titre in compte:
+                    compte[ecoute.chanson.titre] += 1
+            return compte
+
+    def classer_chansons(self, compte):
+            categories = {"Rarement écoutées" : 0, "Occasionnellement écoutées": 0, "Favorites" : 0}
+            for nombre in compte.values():
+                if nombre <= 3:
+                    categories["Rarement écoutées"] += 1
+                elif 3 < nombre <= 10:
+                    categories["Occasionnellement écoutées"] += 1
+                else:
+                    categories["Favorites"] += 1
+            return categories
+    def top5(self, compte):
+        return pd.Series(compte).sort_values(ascending=False).head(5)#plus grand au plus petit

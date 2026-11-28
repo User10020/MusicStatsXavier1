@@ -5,6 +5,10 @@ import pandas as pd
 import random
 from Playlist import Playlist
 from Collection import CollectionMusicale
+
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
 class PageGeneration(ctk.CTkFrame):
     def __init__(self, master, collection):
         super().__init__(master)
@@ -13,13 +17,13 @@ class PageGeneration(ctk.CTkFrame):
         self.playlist = Playlist(collection)
         self.optienmenu_var = ctk.StringVar(value="Matin")
         self.dataframe = None# n'existe que lorsque generation playlist est appelée
+        self.zone_du_graph = None #Comme dataframe
+        self.zone_du_graph2 = None
         self.create_widgets()
 
     def create_widgets(self):
         #Titre de la page
         self.titre = ctk.CTkLabel(self, text = "Générateur de playlist", fg_color="transparent", font=("Arial", 30))
-        self.grid_columnconfigure(0,weight= 0)
-        self.grid_columnconfigure(1,weight=1)
         self.titre.grid(row = 0, column=0, padx=20, pady=(20,10), sticky="nsew")
         #Inititalisation et placement de Entry nb chansons
         self.entry_nb_chansons = ctk.CTkEntry(self, placeholder_text="Entrez le nombre de chansons de la playlist", width=300)
@@ -59,7 +63,7 @@ class PageGeneration(ctk.CTkFrame):
         self.tableau = ttk.Treeview(self, columns=("Chansons","Artistes"),show="headings") #show="headings" pour enlever la colonne vide
         self.tableau.heading("Chansons", text="Chansons")
         self.tableau.heading("Artistes", text="Artistes")
-        self.tableau.grid(row=6,column=0,padx=20,pady=10)
+        self.tableau.grid(row=6,column=0,padx=20,pady=10, sticky = "n")
 
         self.bouton2 = ctk.CTkButton(self, text="Afficher la playlist complète", command=self.afficher_playlist_complete)
         self.bouton2.grid(row=7,column=0,padx=20,pady=10,sticky="ns")
@@ -74,32 +78,17 @@ class PageGeneration(ctk.CTkFrame):
             
 
     def generation_playlist(self):        
-        try:
-            nombre_chansons = int(self.entry_nb_chansons.get())
-        except ValueError:
-            self.message_label.configure(text = "Veuillez entrer un nombre de chansons ")
+        nombre_chansons = self.lire_nombre_chansons()
+        if nombre_chansons is None:
             return
-        if nombre_chansons > 200 or nombre_chansons <=0:
-            self.message_label.configure(text="Le nombre de chansons va de 1 à 200")
-            return 
-        
-
 
         ecoutes = self.collection.ecoutes
 
         if self.check_var_date.get() == 1:
-            text_date = self.entry_date.get()
-            if text_date == "":
-                self.message_label.configure(text="Vous devez entrer une date")
+            text_date = self.lire_date()
+            if text_date is None:
                 return
-            
-            try:
-                date = pd.to_datetime(text_date, format="%Y-%m-%d")
-            except ValueError:
-                self.message_label.configure(text="Veuillez entrer la date au format AAAA-MM-JJ.")
-                return
-            ecoutes = self.playlist.filtrer_date(ecoutes, date)
-
+            ecoutes = self.playlist.filtrer_date(ecoutes, text_date)
 
         if self.check_var_artiste.get() == 1:
             text_artiste = self.entry_artiste.get()
@@ -124,8 +113,84 @@ class PageGeneration(ctk.CTkFrame):
 
         self.remplir_tableau(self.dataframe.head(20))
 
+        compte = self.playlist.compter_ecoutes(chansons)
+        self.afficher_graphiques(compte)
+        
+
+        
+
     def afficher_playlist_complete(self):
         if self.dataframe is None:
             self.message_label.configure(text="Vous devez d'abord afficher la playlist")
             return
         self.remplir_tableau(self.dataframe)
+
+    
+
+    def figure_graph_tarte_composition(self, categories):
+        fig = plt.figure(figsize=(4.5,3))
+        plt.pie(list(categories.values()), labels=list(categories.keys()), autopct="%1.0f%%")
+        plt.title("Composition de la playlist")
+        return fig
+    
+    
+    
+    def figure_graph_barres_top5(self, top5):
+        fig = plt.figure(figsize=(4.5,3))
+        noms = [str(titre)[:15] for titre in top5.index]# certains titres sont des chiffres, donc str()
+        plt.bar(noms, top5.values)
+        plt.title("Vos 5 chansons préférées")
+        plt.xlabel("Chanson")
+        plt.ylabel("Nombre d'écoutes")
+        plt.xticks(horizontalalignment="right", rotation=45)
+        plt.tight_layout()
+        return fig
+    
+    def afficher_graphiques(self, compte):
+        categories = self.playlist.classer_chansons(compte)
+
+        if self.zone_du_graph is not None:
+            self.zone_du_graph.get_tk_widget().destroy()
+            self.zone_du_graph = None
+
+        fig = self.figure_graph_tarte_composition(categories)
+        self.zone_du_graph = FigureCanvasTkAgg(fig, master=self)
+        self.zone_du_graph.draw()
+        plt.close(fig)
+        self.zone_du_graph.get_tk_widget().grid(row=8,column=0,pady=(10,10))
+
+        if self.zone_du_graph2 is not None:
+            self.zone_du_graph2.get_tk_widget().destroy()
+            self.zone_du_graph2 = None
+
+        top5 = self.playlist.top5(compte)
+
+        fig = self.figure_graph_barres_top5(top5)
+        self.zone_du_graph2 = FigureCanvasTkAgg(fig, master= self)
+        self.zone_du_graph2.draw()
+        plt.close(fig)
+        self.zone_du_graph2.get_tk_widget().grid(row=1, column=2,rowspan=7,padx = (20,20), pady =(10,10))
+
+    def lire_nombre_chansons(self):
+        try:
+            nombre_chansons = int(self.entry_nb_chansons.get())
+        except ValueError:
+            self.message_label.configure(text = "Veuillez entrer un nombre de chansons ")
+            return None
+        if nombre_chansons > 500 or nombre_chansons <=0:
+            self.message_label.configure(text="Le nombre de chansons va de 1 à 500")
+            return None
+        return nombre_chansons
+    
+    def lire_date(self):
+        text_date = self.entry_date.get()
+        if text_date == "":
+            self.message_label.configure(text="Vous devez entrer une date")
+            return None
+                    
+        try:
+            date = pd.to_datetime(text_date, format="%Y-%m-%d")
+        except ValueError:
+            self.message_label.configure(text="Veuillez entrer la date au format AAAA-MM-JJ.")
+            return None
+        return date

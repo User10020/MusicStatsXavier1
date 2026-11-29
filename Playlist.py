@@ -57,3 +57,5 @@ class Playlist:
             return categories
     def top5(self, compte):
         return pd.Series(compte).sort_values(ascending=False).head(5)#plus grand au plus petit
+    
+    

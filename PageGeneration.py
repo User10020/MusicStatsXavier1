@@ -9,6 +9,9 @@ from Collection import CollectionMusicale
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
+from tkinter import filedialog
+
+
 class PageGeneration(ctk.CTkFrame):
     def __init__(self, master, collection):
         super().__init__(master)
@@ -67,6 +70,9 @@ class PageGeneration(ctk.CTkFrame):
 
         self.bouton2 = ctk.CTkButton(self, text="Afficher la playlist complète", command=self.afficher_playlist_complete)
         self.bouton2.grid(row=7,column=0,padx=20,pady=10,sticky="ns")
+
+        self.bouton_exporter = ctk.CTkButton(self, text="Exporter la playlist en format CSV", command=self.exporter_playlist)
+        self.bouton_exporter.grid(row=8,column=2, padx=(10,10),pady=(10,10),sticky="ew")
 
     def remplir_tableau(self, dataframe):
         #Enlever les anciennes lignes du tableau
@@ -194,3 +200,27 @@ class PageGeneration(ctk.CTkFrame):
             self.message_label.configure(text="Veuillez entrer la date au format AAAA-MM-JJ.")
             return None
         return date
+
+    def exporter_playlist(self):
+        if self.dataframe is None:
+            self.message_label.configure(text="Vous devez d'abord générer une playlist")
+            return
+        chemin = filedialog.asksaveasfilename(
+            parent = self,
+            defaultextension=".csv",
+            initialfile="Playlist.csv",
+            filetypes=[("Fichiers CSV","*.csv")],
+        )
+        if not chemin:
+            return
+        try:
+            self.ecrire_csv(chemin)
+        except OSError:
+            self.message_label.configure(text="Impossible d'exporter la playlist")
+            return
+        self.message_label.configure(text ="Votre playlist a été exportée avec succès !")
+
+    def ecrire_csv(self, chemin):
+        self.dataframe.to_csv(chemin, index=False)
+
+    

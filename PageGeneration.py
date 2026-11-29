@@ -4,7 +4,6 @@ from tkinter import ttk
 import pandas as pd
 import random
 from Playlist import Playlist
-from Collection import CollectionMusicale
 
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -124,17 +123,16 @@ class PageGeneration(ctk.CTkFrame):
         chansons = self.playlist.enlever_doublons(chansons, nombre_chansons)
         self.dataframe = self.playlist.creer_dataframe(chansons)
 
-        self.remplir_tableau(self.dataframe.head(20))
-
-        compte = self.playlist.compter_ecoutes(chansons)
-        self.afficher_graphiques(compte)
+        titres = [chanson.titre for chanson in chansons]
+        self.afficher_resultats(titres)
+       
         
 
         
 
     def afficher_playlist_complete(self):
         if self.dataframe is None:
-            self.message_label.configure(text="Vous devez d'abord afficher la playlist")
+            self.message_label.configure(text="Veuillez d'abord afficher la playlist")
             return
         self.remplir_tableau(self.dataframe)
 
@@ -196,17 +194,17 @@ class PageGeneration(ctk.CTkFrame):
         try:
             nombre_chansons = int(self.entry_nb_chansons.get())
         except ValueError:
-            self.message_label.configure(text = "Veuillez entrer un nombre de chansons ")
+            self.message_label.configure(text = "Veuillez entrer un nombre de chansons.")
             return None
         if nombre_chansons > 500 or nombre_chansons <=0:
-            self.message_label.configure(text="Le nombre de chansons va de 1 à 500")
+            self.message_label.configure(text="Le nombre de chansons va de 1 à 500.")
             return None
         return nombre_chansons
     
     def lire_date(self):
         text_date = self.entry_date.get()
         if text_date == "":
-            self.message_label.configure(text="Vous devez entrer une date")
+            self.message_label.configure(text="Veuillez entrer une date.")
             return None
                     
         try:
@@ -218,7 +216,7 @@ class PageGeneration(ctk.CTkFrame):
 
     def exporter_playlist(self):
         if self.dataframe is None:
-            self.message_label.configure(text="Vous devez d'abord générer une playlist")
+            self.message_label.configure(text="Veuillez d'abord générer une playlist.")
             return
         chemin = filedialog.asksaveasfilename(
             parent = self,
@@ -231,7 +229,7 @@ class PageGeneration(ctk.CTkFrame):
         try:
             self.ecrire_csv(chemin)
         except OSError:
-            self.message_label.configure(text="Impossible d'exporter la playlist")
+            self.message_label.configure(text="Impossible d'exporter la playlist.")
             return
         self.message_label.configure(text ="Votre playlist a été exportée avec succès !")
 
@@ -251,8 +249,8 @@ class PageGeneration(ctk.CTkFrame):
         except (ValueError, OSError) as erreur:
             self.message_label.configure(text=str(erreur))
             return
-        
-        self.remplir_tableau(self.dataframe.head(20))
+
+        self.afficher_resultats(list(self.dataframe["Chansons"]))
         self.message_label.configure(text="Votre playlist a été importée avec succès !")
         
         
@@ -261,7 +259,7 @@ class PageGeneration(ctk.CTkFrame):
         dataframe = pd.read_csv(chemin)
         requis = {"Chansons","Artistes"}
         if not requis.issubset(dataframe.columns):
-            raise ValueError("Ce fichier n'est pas une playlist faite par MusicStats")
+            raise ValueError("Ce fichier n'est pas une playlist faite par MusicStats.")
         return dataframe
 
     def effacer_resultats(self):
@@ -278,3 +276,8 @@ class PageGeneration(ctk.CTkFrame):
             self.zone_du_graph2.get_tk_widget().destroy()
             self.zone_du_graph2 = None
         self.message_label_nombre_chansons.configure(text="")
+
+    def afficher_resultats(self, titres):
+        self.remplir_tableau(self.dataframe.head(20))
+        compte = self.playlist.compter_ecoutes(titres)
+        self.afficher_graphiques(compte)

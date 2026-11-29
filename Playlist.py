@@ -36,14 +36,14 @@ class Playlist:
                 break
         return pas_doublons
 
-    def compter_ecoutes(self, chansons):
-            compte = {}
-            for chanson in chansons:
-                compte[chanson.titre] = 0
-            for ecoute in self.collection.ecoutes:
-                if ecoute.chanson.titre in compte:
-                    compte[ecoute.chanson.titre] += 1
-            return compte
+    def compter_ecoutes(self, titres):
+        compte = {}
+        for titre in titres:
+            compte[titre] = 0
+        for ecoute in self.collection.ecoutes:
+            if ecoute.chanson.titre in compte:
+                compte[ecoute.chanson.titre] += 1
+        return compte
 
     def classer_chansons(self, compte):
             categories = {"Rarement écoutées" : 0, "Occasionnellement écoutées": 0, "Favorites" : 0}

@@ -61,7 +61,10 @@ class PageGeneration(ctk.CTkFrame):
         self.bouton.grid(row=5,column=0,padx=20,pady=10,sticky = "ns") 
 
         self.message_label = ctk.CTkLabel(self,text="")
-        self.message_label.grid(row=1,column=3, columnspan = 2, padx=20, pady=10, sticky="ns")
+        self.message_label.grid(row=1,column=2, columnspan = 2, padx=20, pady=10, sticky="ns")
+
+        self.message_label_nombre_chansons = ctk.CTkLabel(self,text="")
+        self.message_label_nombre_chansons.grid(row=7,column=0,padx=20,pady=(10,10), sticky="sw")
 
         self.tableau = ttk.Treeview(self, columns=("Chansons","Artistes"),show="headings") #show="headings" pour enlever la colonne vide
         self.tableau.heading("Chansons", text="Chansons")
@@ -69,10 +72,13 @@ class PageGeneration(ctk.CTkFrame):
         self.tableau.grid(row=6,column=0,padx=20,pady=10, sticky = "n")
 
         self.bouton2 = ctk.CTkButton(self, text="Afficher la playlist complète", command=self.afficher_playlist_complete)
-        self.bouton2.grid(row=7,column=0,padx=20,pady=10,sticky="ns")
+        self.bouton2.grid(row=8,column=0,columnspan=2,padx=20,pady=10,sticky="ns")
 
         self.bouton_exporter = ctk.CTkButton(self, text="Exporter la playlist en format CSV", command=self.exporter_playlist)
         self.bouton_exporter.grid(row=8,column=2, padx=(10,10),pady=(10,10),sticky="ew")
+
+        self.bouton_importer = ctk.CTkButton(self, text="Importer une playlist en format CSV", command=self.importer_playlist)
+        self.bouton_importer.grid(row=7, column=2,padx=(10,10),pady=(10,10),sticky="sew")
 
     def remplir_tableau(self, dataframe):
         #Enlever les anciennes lignes du tableau
@@ -81,9 +87,10 @@ class PageGeneration(ctk.CTkFrame):
         #Inserer les nouvelles lignes
         for i in range(len(dataframe)):
             self.tableau.insert("",tk.END, values=(dataframe["Chansons"][i], dataframe["Artistes"][i]))#tuple valeurs(chanson de ligne x, artiste de ligne x)
-            
+        self.message_label_nombre_chansons.configure(text=f"{len(dataframe)} chansons affichées sur {len(self.dataframe)} chansons dans la playlist")
 
-    def generation_playlist(self):        
+    def generation_playlist(self):     
+        self.effacer_resultats()   
         nombre_chansons = self.lire_nombre_chansons()
         if nombre_chansons is None:
             return
@@ -134,9 +141,17 @@ class PageGeneration(ctk.CTkFrame):
     
 
     def figure_graph_tarte_composition(self, categories):
+        clefs  = []
+        valeurs = []
+        for nom in categories:
+            if categories[nom] > 0:
+                clefs.append(nom)
+                valeurs.append(categories[nom])
+
         fig = plt.figure(figsize=(4.5,3))
-        plt.pie(list(categories.values()), labels=list(categories.keys()), autopct="%1.0f%%")
+        plt.pie(valeurs, labels=clefs, autopct="%1.0f%%")
         plt.title("Composition de la playlist")
+        plt.tight_layout()
         return fig
     
     
@@ -163,7 +178,7 @@ class PageGeneration(ctk.CTkFrame):
         self.zone_du_graph = FigureCanvasTkAgg(fig, master=self)
         self.zone_du_graph.draw()
         plt.close(fig)
-        self.zone_du_graph.get_tk_widget().grid(row=8,column=0,pady=(10,10))
+        self.zone_du_graph.get_tk_widget().grid(row=9,column=0,pady=(10,10))
 
         if self.zone_du_graph2 is not None:
             self.zone_du_graph2.get_tk_widget().destroy()
@@ -175,7 +190,7 @@ class PageGeneration(ctk.CTkFrame):
         self.zone_du_graph2 = FigureCanvasTkAgg(fig, master= self)
         self.zone_du_graph2.draw()
         plt.close(fig)
-        self.zone_du_graph2.get_tk_widget().grid(row=1, column=2,rowspan=7,padx = (20,20), pady =(10,10))
+        self.zone_du_graph2.get_tk_widget().grid(row=1, column=2,rowspan=6,padx = (20,20), pady =(10,10))
 
     def lire_nombre_chansons(self):
         try:
@@ -223,4 +238,43 @@ class PageGeneration(ctk.CTkFrame):
     def ecrire_csv(self, chemin):
         self.dataframe.to_csv(chemin, index=False)
 
-    
+    def importer_playlist(self):
+        chemin = filedialog.askopenfilename(
+            parent=self,
+            filetypes=[("Fichiers CSV","*.csv")]
+        )
+        if not chemin:
+            return
+        self.effacer_resultats()
+        try:
+            self.dataframe = self.lire_csv(chemin)
+        except (ValueError, OSError) as erreur:
+            self.message_label.configure(text=str(erreur))
+            return
+        
+        self.remplir_tableau(self.dataframe.head(20))
+        self.message_label.configure(text="Votre playlist a été importée avec succès !")
+        
+        
+
+    def lire_csv(self, chemin):
+        dataframe = pd.read_csv(chemin)
+        requis = {"Chansons","Artistes"}
+        if not requis.issubset(dataframe.columns):
+            raise ValueError("Ce fichier n'est pas une playlist faite par MusicStats")
+        return dataframe
+
+    def effacer_resultats(self):
+        self.dataframe = None
+
+        for ligne in self.tableau.get_children():
+            self.tableau.delete(ligne)
+
+        if self.zone_du_graph is not None:
+            self.zone_du_graph.get_tk_widget().destroy()
+            self.zone_du_graph = None
+
+        if self.zone_du_graph2 is not None:
+            self.zone_du_graph2.get_tk_widget().destroy()
+            self.zone_du_graph2 = None
+        self.message_label_nombre_chansons.configure(text="")

@@ -12,14 +12,14 @@ from tkinter import filedialog
 
 
 class PageGeneration(ctk.CTkFrame):
-    def __init__(self, master, collection):
+    def __init__(self, master, collection): 
         super().__init__(master)
         self.master = master
         self.collection = collection
         self.playlist = Playlist(collection)
         self.optienmenu_var = ctk.StringVar(value="Matin")
-        self.dataframe = None# n'existe que lorsque generation playlist est appelée
-        self.zone_du_graph = None #Comme dataframe
+        self.dataframe = None
+        self.zone_du_graph = None
         self.zone_du_graph2 = None
         self.create_widgets()
 
@@ -109,6 +109,7 @@ class PageGeneration(ctk.CTkFrame):
                 return
             
             ecoutes = self.playlist.filtrer_artiste(ecoutes, text_artiste)
+            
         if self.check_var_moment.get() == 1:
             moment = self.optionmenu.get()
             ecoutes = self.playlist.filtrer_moment(ecoutes, moment)

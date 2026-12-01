@@ -8,7 +8,9 @@ from AnalyseurStatistique import AnalyseurStatistique
 from GestionnaireGraphique import GestionnaireGraphiques
 import matplotlib.pyplot as plt
 import customtkinter as ctk
+import pandas as pd
 from PagePrevision import PagePrevision
-
-
+from Playlist import Playlist
+from Chanson import Chanson
 #test
+pd.to_datetime("9435353", format="%Y-%m-%d")
